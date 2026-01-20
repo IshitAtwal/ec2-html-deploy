@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feature Flags Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .dashboard {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .add-flag {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .add-flag input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1em;
+        }
+
+        .add-flag button {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .add-flag button:hover {
+            background: #5568d3;
+        }
+
+        .flag-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .flag-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .flag-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .flag-info {
+            flex: 1;
+        }
+
+        .flag-name {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .flag-description {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .flag-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: #ccc;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: #4caf50;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(30px);
+        }
+
+        .delete-btn {
+            padding: 8px 16px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .status-enabled {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-disabled {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚩 Feature Flags</h1>
+            <p class="subtitle">Manage your application features with ease</p>
+        </header>
+
+        <div class="dashboard">
+            <div class="add-flag">
+                <input type="text" id="flagName" placeholder="Feature flag name (e.g., dark-mode)" />
+                <input type="text" id="flagDesc" placeholder="Description" />
+                <button onclick="addFlag()">Add Flag</button>
+            </div>
+
+            <div id="flagList" class="flag-list"></div>
+        </div>
+    </div>
+
+    <script>
+        let flags = [
+            { id: 1, name: 'dark-mode', description: 'Enable dark mode theme', enabled: true },
+            { id: 2, name: 'new-checkout', description: 'New checkout flow experiment', enabled: false },
+            { id: 3, name: 'beta-features', description: 'Access to beta features', enabled: true }
+        ];
+
+        function renderFlags() {
+            const flagList = document.getElementById('flagList');
+            
+            if (flags.length === 0) {
+                flagList.innerHTML = `
+                    <div class="empty-state">
+                        <svg fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M3 6l9-4 9 4v8l-9 4-9-4V6z" stroke="currentColor" stroke-width="2" fill="none"/>
+                        </svg>
+                        <h3>No feature flags yet</h3>
+                        <p>Add your first feature flag to get started</p>
+                    </div>
+                `;
+                return;
+            }
+
+            flagList.innerHTML = flags.map(flag => `
+                <div class="flag-item">
+                    <div class="flag-info">
+                        <div class="flag-name">${flag.name}</div>
+                        <div class="flag-description">${flag.description}</div>
+                    </div>
+                    <div class="flag-controls">
+                        <span class="status-badge ${flag.enabled ? 'status-enabled' : 'status-disabled'}">
+                            ${flag.enabled ? 'Enabled' : 'Disabled'}
+                        </span>
+                        <div class="toggle-switch ${flag.enabled ? 'active' : ''}" onclick="toggleFlag(${flag.id})">
+                            <div class="toggle-slider"></div>
+                        </div>
+                        <button class="delete-btn" onclick="deleteFlag(${flag.id})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addFlag() {
+            const nameInput = document.getElementById('flagName');
+            const descInput = document.getElementById('flagDesc');
+            
+            const name = nameInput.value.trim();
+            const description = descInput.value.trim();
+
+            if (!name) {
+                alert('Please enter a flag name');
+                return;
+            }
+
+            const newFlag = {
+                id: Date.now(),
+                name: name,
+                description: description || 'No description provided',
+                enabled: false
+            };
+
+            flags.push(newFlag);
+            nameInput.value = '';
+            descInput.value = '';
+            renderFlags();
+        }
+
+        function toggleFlag(id) {
+            const flag = flags.find(f => f.id === id);
+            if (flag) {
+                flag.enabled = !flag.enabled;
+                renderFlags();
+            }
+        }
+
+        function deleteFlag(id) {
+            flags = flags.filter(f => f.id !== id);
+            renderFlags();
+        }
+
+        renderFlags();
+    </script>
+</body>
+</html>
